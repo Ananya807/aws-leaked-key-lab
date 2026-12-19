@@ -1,0 +1,40 @@
+-- Run in the Athena console (set the query result location to the athena-results bucket first).
+-- 01_cloudtrail.sh fills in the bucket and account and writes 00_create_table.sql.
+CREATE DATABASE IF NOT EXISTS ti_lab;
+
+CREATE EXTERNAL TABLE IF NOT EXISTS ti_lab.cloudtrail (
+  eventversion STRING,
+  useridentity STRUCT<type:STRING, principalid:STRING, arn:STRING, accountid:STRING,
+                      invokedby:STRING, accesskeyid:STRING, username:STRING>,
+  eventtime STRING,
+  eventsource STRING,
+  eventname STRING,
+  awsregion STRING,
+  sourceipaddress STRING,
+  useragent STRING,
+  errorcode STRING,
+  errormessage STRING,
+  requestparameters STRING,
+  responseelements STRING,
+  requestid STRING,
+  eventid STRING,
+  readonly STRING,
+  eventtype STRING,
+  recipientaccountid STRING
+)
+PARTITIONED BY (region STRING, day STRING)
+ROW FORMAT SERDE 'org.apache.hive.hcatalog.data.JsonSerDe'
+STORED AS INPUTFORMAT 'com.amazon.emr.cloudtrail.CloudTrailInputFormat'
+OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+LOCATION 's3://{{TRAIL_BUCKET}}/AWSLogs/{{ACCOUNT_ID}}/CloudTrail/'
+TBLPROPERTIES (
+  'projection.enabled'='true',
+  'projection.day.type'='date',
+  'projection.day.format'='yyyy/MM/dd',
+  'projection.day.range'='2026/01/01,NOW',
+  'projection.day.interval'='1',
+  'projection.day.interval.unit'='DAYS',
+  'projection.region.type'='enum',
+  'projection.region.values'='us-east-1,us-east-2,us-west-1,us-west-2,eu-west-1,eu-central-1,ap-southeast-1,ap-northeast-1',
+  'storage.location.template'='s3://{{TRAIL_BUCKET}}/AWSLogs/{{ACCOUNT_ID}}/CloudTrail/${region}/${day}'
+);

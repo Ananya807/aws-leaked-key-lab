@@ -1,0 +1,9 @@
+.DS_Store
+.env
+__pycache__/
+.venv/
+.pytest_cache/
+*.pyc
+queries/00_create_table.sql
+.leaked_key_id
+results/
